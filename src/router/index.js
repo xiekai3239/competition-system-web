@@ -89,6 +89,21 @@ export const constantRoutes = [
         meta: { title: '个人中心', icon: 'user' }
       }
     ]
+  },
+  // 论坛详情页隐藏路由
+  {
+    path: '/system/discussion-detail',
+    component: Layout,
+    hidden: true,
+    permissions: ['system:discussion:list'],
+    children: [
+      {
+        path: 'index/:postId(\\d+)',
+        component: () => import('@/views/system/discussion/detail'),
+        name: 'DiscussionDetail',
+        meta: { title: '讨论详情', activeMenu: '/system/discussion' }
+      }
+    ]
   }
 ]
 
