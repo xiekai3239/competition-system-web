@@ -9,20 +9,21 @@
 
     <el-form :model="queryParams" ref="queryRef" :inline="true" class="search-form">
       <el-form-item label="竞赛名称" prop="compName">
-        <el-input v-model="queryParams.compName" placeholder="请输入关键字" clearable />
+        <el-input v-model="queryParams.compName" placeholder="请输入关键字" clearable @keyup.enter="getList" />
       </el-form-item>
       <el-form-item label="赛事级别" prop="compLevel">
-        <el-select v-model="queryParams.compLevel" placeholder="请选择级别" clearable>
+        <el-select v-model="queryParams.compLevel" placeholder="请选择级别" clearable @change="getList">
           <el-option v-for="dict in bus_comp_level" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="getList">检索赛事</el-button>
+        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
       </el-form-item>
     </el-form>
 
     <div class="competition-list" v-loading="loading">
-      <el-empty v-if="competitionList.length === 0" description="近期暂无发布的竞赛" />
+      <el-empty v-if="competitionList.length === 0" description="该分类下近期暂无发布的竞赛" />
 
       <el-row :gutter="20">
         <el-col :xs="24" :sm="12" :md="8" :lg="6" v-for="item in competitionList" :key="item.compId">
@@ -78,18 +79,20 @@
 </template>
 
 <script setup name="CompetitionHall">
-import { ref, reactive, getCurrentInstance } from 'vue';
-import { listCompetition } from "@/api/system/competition.js"; // 复用原有的API
-import { addRegistration } from "@/api/system/registration.js"; // 复用原有的API
+import { ref, reactive, toRefs, getCurrentInstance } from 'vue';
+import { listCompetition } from "@/api/system/competition.js";
+import { addRegistration } from "@/api/system/registration.js";
 
 const { proxy } = getCurrentInstance();
-const { bus_comp_level } = proxy.useDict('bus_comp_level'); // 引入竞赛级别字典
+// 引入赛事级别和赛事类别的字典
+const { bus_comp_level, bus_comp_category } = proxy.useDict('bus_comp_level', 'bus_comp_category');
 
 const competitionList = ref([]);
 const loading = ref(true);
 const total = ref(0);
 const open = ref(false);
 const currentComp = ref({});
+const activeCategory = ref('all');
 
 const data = reactive({
   form: {},
@@ -98,7 +101,8 @@ const data = reactive({
     pageSize: 12,
     compName: null,
     compLevel: null,
-    status: '0' // 【关键】：只查询状态为“已发布(0)”的竞赛
+    compCategory: null, // 类别查询参数
+    status: '0' // 状态为“已发布(0)”的竞赛
   },
   rules: {
     teamName: [{ required: true, message: "团队名称不能为空", trigger: "blur" }],
@@ -108,6 +112,14 @@ const data = reactive({
 
 const { queryParams, form, rules } = toRefs(data);
 
+/** 分类 Tab 切换事件 */
+function handleCategoryChange(tab) {
+  queryParams.value.compCategory = tab.paneName === 'all' ? null : tab.paneName;
+  queryParams.value.pageNum = 1; // 重置页码
+  getList();
+}
+
+/** 查询列表 */
 function getList() {
   loading.value = true;
   listCompetition(queryParams.value).then(response => {
@@ -117,6 +129,16 @@ function getList() {
   });
 }
 
+/** 重置按钮操作 */
+function resetQuery() {
+  proxy.resetForm("queryRef");
+  activeCategory.value = 'all';
+  queryParams.value.compCategory = null;
+  queryParams.value.pageNum = 1;
+  getList();
+}
+
+/** 打开报名弹窗 */
 function handleApply(comp) {
   currentComp.value = comp;
   form.value = {
@@ -129,6 +151,7 @@ function handleApply(comp) {
   open.value = true;
 }
 
+/** 提交报名请求 */
 function submitApply() {
   proxy.$refs["regRef"].validate(valid => {
     if (valid) {
@@ -144,8 +167,71 @@ getList();
 </script>
 
 <style scoped lang="scss">
+/* --- 平台头部专属样式 --- */
 .hall-title { margin-top: 10px; font-size: 28px; color: #303133; }
 .hall-desc { color: #909399; margin-bottom: 20px; }
+.platform-header {
+  padding: 24px 32px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 24px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.accent-mark {
+  width: 5px;
+  height: 26px;
+  background-color: var(--el-color-primary, #409eff);
+  border-radius: 3px;
+}
+.main-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: 1px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.sub-title {
+  margin: 6px 0 0 17px;
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+/* --- 分类导航样式 --- */
+.category-nav {
+  margin-bottom: 20px;
+  background-color: #fff;
+  padding: 0 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.02);
+
+  :deep(.el-tabs__nav-wrap::after) {
+    height: 1px;
+    background-color: #f0f2f5;
+  }
+  :deep(.el-tabs__item) {
+    font-size: 16px;
+    height: 50px;
+    line-height: 50px;
+    padding: 0 25px;
+  }
+  :deep(.el-tabs__item.is-active) {
+    font-weight: bold;
+  }
+}
+
+/* --- 原有查询区域及卡片样式 --- */
 .search-form { background: #f8f8f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
 .comp-card {
   margin-bottom: 20px; border-radius: 10px; transition: transform 0.3s;

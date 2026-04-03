@@ -3,50 +3,50 @@
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
       <el-form-item label="竞赛ID" prop="compId">
         <el-input
-          v-model="queryParams.compId"
-          placeholder="请输入竞赛ID"
-          clearable
-          @keyup.enter="handleQuery"
+            v-model="queryParams.compId"
+            placeholder="请输入竞赛ID"
+            clearable
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="报名ID" prop="regId">
         <el-input
-          v-model="queryParams.regId"
-          placeholder="请输入报名ID"
-          clearable
-          @keyup.enter="handleQuery"
+            v-model="queryParams.regId"
+            placeholder="请输入报名ID"
+            clearable
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="具体分数" prop="scoreValue">
         <el-input
-          v-model="queryParams.scoreValue"
-          placeholder="请输入具体分数"
-          clearable
-          @keyup.enter="handleQuery"
+            v-model="queryParams.scoreValue"
+            placeholder="请输入具体分数"
+            clearable
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="获奖等第" prop="awardLevel">
         <el-input
-          v-model="queryParams.awardLevel"
-          placeholder="请输入获奖等第"
-          clearable
-          @keyup.enter="handleQuery"
+            v-model="queryParams.awardLevel"
+            placeholder="请输入获奖等第"
+            clearable
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="排名" prop="ranking">
         <el-input
-          v-model="queryParams.ranking"
-          placeholder="请输入排名"
-          clearable
-          @keyup.enter="handleQuery"
+            v-model="queryParams.ranking"
+            placeholder="请输入排名"
+            clearable
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="是否发布" prop="isPublish">
         <el-input
-          v-model="queryParams.isPublish"
-          placeholder="请输入是否发布"
-          clearable
-          @keyup.enter="handleQuery"
+            v-model="queryParams.isPublish"
+            placeholder="请输入是否发布"
+            clearable
+            @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item>
@@ -58,41 +58,50 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['system:score:add']"
+            type="primary"
+            plain
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:score:add']"
         >新增</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['system:score:edit']"
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['system:score:edit']"
         >修改</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['system:score:remove']"
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['system:score:remove']"
         >删除</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          type="warning"
-          plain
-          icon="Download"
-          @click="handleExport"
-          v-hasPermi="['system:score:export']"
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['system:score:export']"
         >导出</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+            type="info"
+            plain
+            icon="Upload"
+            @click="handleImport"
+            v-hasPermi="['system:score:import']"
+        >导入</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -115,16 +124,15 @@
         </template>
       </el-table-column>
     </el-table>
-    
+
     <pagination
-      v-show="total>0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
+        v-show="total>0"
+        :total="total"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        @pagination="getList"
     />
 
-    <!-- 添加或修改成绩发布对话框 -->
     <el-dialog :title="title" v-model="open" width="500px" append-to-body>
       <el-form ref="scoreRef" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="竞赛ID" prop="compId">
@@ -159,11 +167,46 @@
         </div>
       </template>
     </el-dialog>
+
+    <el-dialog :title="upload.title" v-model="upload.open" width="400px" append-to-body>
+      <el-upload
+          ref="uploadRef"
+          :limit="1"
+          accept=".xlsx, .xls"
+          :headers="upload.headers"
+          :action="upload.url + '?updateSupport=' + upload.updateSupport"
+          :disabled="upload.isUploading"
+          :on-progress="handleFileUploadProgress"
+          :on-success="handleFileSuccess"
+          :auto-upload="false"
+          drag
+      >
+        <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+        <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
+        <template #tip>
+          <div class="el-upload__tip text-center">
+            <div class="el-upload__tip">
+              <el-checkbox v-model="upload.updateSupport" /> 是否更新已经存在的成绩数据
+            </div>
+            <span>仅允许导入xls、xlsx格式文件。</span>
+            <el-link type="primary" :underline="false" style="font-size:12px;vertical-align: baseline;" @click="importTemplate">下载模板</el-link>
+          </div>
+        </template>
+      </el-upload>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitFileForm">确 定</el-button>
+          <el-button @click="upload.open = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="Score">
+import { ref, reactive, toRefs, getCurrentInstance } from "vue"
 import { listScore, getScore, delScore, addScore, updateScore } from "@/api/system/score"
+import { getToken } from "@/utils/auth"
 
 const { proxy } = getCurrentInstance()
 
@@ -201,6 +244,16 @@ const data = reactive({
 })
 
 const { queryParams, form, rules } = toRefs(data)
+
+// 成绩导入参数配置
+const upload = reactive({
+  open: false,
+  title: "",
+  isUploading: false,
+  updateSupport: 0,
+  headers: { Authorization: "Bearer " + getToken() },
+  url: import.meta.env.VITE_APP_BASE_API + "/system/score/importData"
+})
 
 /** 查询成绩发布列表 */
 function getList() {
@@ -313,6 +366,37 @@ function handleExport() {
   proxy.download('system/score/export', {
     ...queryParams.value
   }, `score_${new Date().getTime()}.xlsx`)
+}
+
+/** 导入按钮操作 */
+function handleImport() {
+  upload.title = "成绩批量导入";
+  upload.open = true;
+}
+
+/** 下载模板操作 */
+function importTemplate() {
+  proxy.download('system/score/importTemplate', {
+  }, `score_template_${new Date().getTime()}.xlsx`)
+}
+
+/** 文件上传中处理 */
+const handleFileUploadProgress = (event, file, fileList) => {
+  upload.isUploading = true;
+}
+
+/** 文件上传成功处理 */
+const handleFileSuccess = (response, file, fileList) => {
+  upload.open = false;
+  upload.isUploading = false;
+  proxy.$refs["uploadRef"].clearFiles();
+  proxy.$alert("<div style='overflow: auto;overflow-x: hidden;max-height: 70vh;padding: 10px 20px 0;'>" + response.msg + "</div>", "导入结果", { dangerouslyUseHTMLString: true });
+  getList();
+}
+
+/** 提交上传文件 */
+function submitFileForm() {
+  proxy.$refs["uploadRef"].submit();
 }
 
 getList()
